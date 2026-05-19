@@ -1,72 +1,84 @@
 <!DOCTYPE html>
-            <div id="reward-text" class="text-xl text-orange-600 my-4"></div>
-            <button class="w-full bg-blue-500 text-white py-4 rounded-full text-xl font-bold mt-8" onclick="location.reload()">再来一次</button>
-        </div>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语听写</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: system-ui, sans-serif; }
+        .letter-input { width: 45px; height: 50px; text-align: center; font-size: 1.8rem; border: 2px solid #ccc; border-radius: 8px; text-transform: uppercase; }
+    </style>
+</head>
+<body class="bg-blue-50">
 
+    <!-- 开始界面 -->
+    <div id="start-screen" class="p-4">
+        <h1 class="text-3xl font-bold text-center mt-8 mb-6">英语单词听写</h1>
+        <div class="bg-white rounded-2xl shadow-lg p-6 mb-6">
+            <select id="grade" class="w-full p-3 border rounded-lg mb-4"><option>三年级</option><option>四年级</option></select>
+            <select id="semester" class="w-full p-3 border rounded-lg mb-4"><option>上册</option><option>下册</option></select>
+        </div>
+        <button class="w-full bg-blue-500 text-white py-4 rounded-full text-xl" onclick="start(10)">开始听写 (10个)</button>
+    </div>
+
+    <!-- 听写界面 -->
+    <div id="dictation-screen" class="hidden p-4">
+        <div class="text-center my-6">
+            <div id="hint" class="text-5xl font-bold tracking-widest"></div>
+            <div id="meaning" class="text-xl text-gray-600 mt-2"></div>
+        </div>
+        <div id="inputs" class="flex justify-center flex-wrap gap-2 my-6"></div>
+        <button class="w-full bg-green-500 text-white py-4 rounded-full text-xl" onclick="check()">提交</button>
+    </div>
+
+    <!-- 结果界面 -->
+    <div id="result-screen" class="hidden p-4 text-center">
+        <h2 class="text-3xl font-bold my-8">完成！</h2>
+        <p id="score" class="text-2xl"></p>
+        <button class="w-full bg-blue-500 text-white py-4 rounded-full text-xl mt-8" onclick="location.reload()">再来一次</button>
     </div>
 
     <script>
-        // 简易单词库
-        const wordList = {
-            3: { 1: [{word:"apple", chinese:"苹果", phonetic:"/'æpl/", pos:"n."}], 2: [{word:"book", chinese:"书", phonetic:"/bʊk/", pos:"n."}] },
-            4: { 1: [{word:"cat", chinese:"猫", phonetic:"/kæt/", pos:"n."}], 2: [{word:"dog", chinese:"狗", phonetic:"/dɒɡ/", pos:"n."}] },
-            5: { 1: [{word:"elephant", chinese:"大象", phonetic:"/'elɪfənt/", pos:"n."}], 2: [{word:"flower", chinese:"花", phonetic:"/'flaʊər/", pos:"n."}] },
-            6: { 1: [{word:"guitar", chinese:"吉他", phonetic:"/ɡɪ'tɑːr/", pos:"n."}], 2: [{word:"house", chinese:"房子", phonetic:"/haʊs/", pos:"n."}] }
-        };
+        const words = [{w:"apple", c:"苹果"}, {w:"banana", c:"香蕉"}, {w:"cat", c:"猫"}, {w:"dog", c:"狗"}];
+        let current = [], index = 0, correct = 0;
 
-        let currentWords = [], index = 0, correct = 0;
-
-        function start(count) {
-            const grade = document.getElementById('grade-select').value;
-            const semester = document.getElementById('semester-select').value;
-            currentWords = [...wordList[grade][semester]];
-            if (count !== -1) currentWords = currentWords.sort(() => 0.5 - Math.random()).slice(0, count);
-            
-            document.getElementById('start-screen').classList.add('hidden');
-            document.getElementById('result-screen').classList.add('hidden');
-            document.getElementById('dictation-screen').classList.remove('hidden');
-            
-            index = 0;
-            correct = 0;
+        function start(n) {
+            current = words.sort(()=>Math.random()-0.5).slice(0,n);
+            index = 0; correct = 0;
+            show('start-screen', false);
+            show('result-screen', false);
+            show('dictation-screen', true);
             showWord();
         }
 
         function showWord() {
-            if (index >= currentWords.length) { showResult(); return; }
-            const w = currentWords[index];
-            document.getElementById('hint').innerText = w.word[0] + '_'.repeat(w.word.length - 1);
-            document.getElementById('meaning').innerText = w.chinese;
-            
-            const inputsDiv = document.getElementById('inputs');
-            inputsDiv.innerHTML = '';
-            w.word.split('').forEach((_, i) => {
-                const input = document.createElement('input');
-                input.className = 'letter-input';
-                input.maxLength = 1;
-                input.oninput = () => { if (input.value && i < w.word.length - 1) inputsDiv.children[i+1].focus(); }
-                inputsDiv.appendChild(input);
-            });
-            inputsDiv.children[0].focus();
+            if(index >= current.length) { showResult(); return; }
+            const q = current[index];
+            document.getElementById('hint').innerText = q.w[0] + '_'.repeat(q.w.length-1);
+            document.getElementById('meaning').innerText = q.c;
+            const inputs = document.getElementById('inputs');
+            inputs.innerHTML = '';
+            q.w.split('').forEach(() => inputs.innerHTML += `<input class="letter-input">`);
+            inputs.children[0].focus();
         }
 
         function check() {
             const inputs = document.querySelectorAll('#inputs input');
-            const userWord = Array.from(inputs).map(i => i.value.toLowerCase()).join('');
-            if (userWord === currentWords[index].word.toLowerCase()) correct++;
+            const user = Array.from(inputs).map(i=>i.value.toLowerCase()).join('');
+            if(user === current[index].w.toLowerCase()) correct++;
             index++;
             showWord();
         }
 
         function showResult() {
-            document.getElementById('dictation-screen').classList.add('hidden');
-            document.getElementById('result-screen').classList.remove('hidden');
-            const rate = Math.round((correct / currentWords.length) * 100);
-            document.getElementById('score-text').innerText = `正确率：${rate}%`;
-            
-            let reward = "";
-            if (rate >= 60) reward = "🎉 奖励宠物食物和水！";
-            else reward = "😢 正确率不足60%，明天加油哦！";
-            document.getElementById('reward-text').innerText = reward;
+            show('dictation-screen', false);
+            show('result-screen', true);
+            document.getElementById('score').innerText = `正确率：${Math.round(correct/current.length*100)}%`;
+        }
+        
+        function show(id, show) {
+            document.getElementById(id).classList.toggle('hidden', !show);
         }
     </script>
 </body>
